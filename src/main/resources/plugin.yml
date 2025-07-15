@@ -1,0 +1,44 @@
+name: Verifier
+version: '${project.version}'
+main: com.miaomc.verifier.Verifier
+description: A verification plugin with RSA encryption and database management
+authors: [ KumaKorin ]
+website: https://Korin.im
+api-version: '1.16'
+
+commands:
+  verifier:
+    description: Main verifier command
+    usage: /<command> [gen|keygen|reload|info|help]
+    aliases: [ verify, auth ]
+
+permissions:
+  miaomc.verifier.admin:
+    description: Admin permissions for verifier
+    default: op
+    children:
+      miaomc.verifier.info: true
+      miaomc.verifier.action.*: true
+  miaomc.verifier.info:
+    description: View plugin information
+    default: op
+  miaomc.verifier.action.*:
+    description: Use any action for verification
+    default: op
+    children:
+      miaomc.verifier.action.login: true
+      miaomc.verifier.action.register: true
+      miaomc.verifier.action.verify: true
+      miaomc.verifier.action.reset: true
+  miaomc.verifier.action.login:
+    description: Generate login verification links
+    default: true
+  miaomc.verifier.action.register:
+    description: Generate register verification links
+    default: true
+  miaomc.verifier.action.verify:
+    description: Generate verify verification links
+    default: true
+  miaomc.verifier.action.reset:
+    description: Generate reset verification links
+    default: true

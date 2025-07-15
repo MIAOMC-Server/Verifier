@@ -1,0 +1,63 @@
+database:
+  host: "localhost"
+  port: 3306
+  database: "authlinker"
+  username: "root"
+  password: "password"
+  ssl: false
+  table_name: "verifier"
+
+# 插件设置
+settings:
+  salt: "abc123"
+  token_length: 12
+  endpoint: "https://example.com/verify?data={data}&hash={hash}"
+  cooldown: 120
+  expired_time: 300
+  # RSA 密钥位数 (支持: 1024, 2048, 3072, 4096)
+  # 如果设置为不支持的值，将自动使用 2048 位
+  rsa_key_size: 2048
+
+messages:
+  prefix: "<gradient:#ff6b6b:#4ecdc4>[Verifier]</gradient> "
+  error:
+    no_permission: "<red>你没有权限执行此命令。</red>"
+    player_only: "<red>此命令只能由玩家执行。</red>"
+    invalid_action: "<red>无效的操作。</red>"
+    cooldown: "<yellow>请等待 {time} 秒后再试。</yellow>"
+    database_error: "<red>数据库错误，请联系管理员。</red>"
+    general_error: "<red>发生未知错误。</red>"
+    keys_not_loaded: "<red>RSA密钥未加载，请生成密钥。</red>"
+
+  success:
+    link_generated: "<green>鉴权链接已生成。</green>"
+    click_to_open: "<click:open_url:'{url}'><green><u>点击打开链接</u></green></click>"
+    keygen_success: "<green>RSA密钥生成成功。</green>"
+    keygen_failure: "<red>RSA密钥生成失败。</red>"
+
+  help:
+    usage: "<yellow>使用 /verifier help 查看帮助。</yellow>"
+    gen_usage: "<yellow>使用 /verifier gen <action> 生成鉴权链接。</yellow>"
+    keygen_usage: "<yellow>使用 /verifier keygen 生成RSA密钥。</yellow>"
+    reload_usage: "<yellow>使用 /verifier reload 重载插件。</yellow>"
+    info_usage: "<yellow>使用 /verifier info 查看插件信息。</yellow>"
+    available_actions: "<yellow>可用操作: login, register, verify, reset</yellow>"
+
+  info:
+    plugin_info: "<gradient:#ff9a9e:#fad0c4>Verifier 插件信息</gradient>"
+    version: "<aqua>版本: </aqua><white>1.0.0</white>"
+    rsa_status: "<aqua>RSA密钥状态: </aqua><green>已加载</green>"
+    rsa_key_size: "<aqua>RSA密钥位数: </aqua><white>{keysize} 位</white>"
+    supported_key_sizes: "<aqua>支持的密钥位数: </aqua><white>1024, 2048, 3072, 4096</white>"
+    database_type: "<aqua>数据库类型: </aqua><white>MySQL</white>"
+    table_name: "<aqua>数据表: </aqua><white>{table}</white>"
+    keys_loaded: "<green>RSA密钥已加载。</green>"
+    keys_not_loaded: "<red>RSA密钥未加载。</red>"
+
+  reload:
+    success: "<green>插件重载成功。</green>"
+    failure: "<red>插件重载失败。</red>"
+
+  keygen:
+    generating: "<yellow>正在生成 {keysize} 位RSA密钥对...</yellow>"
+    invalid_keysize: "<yellow>配置的密钥位数 {configured} 不受支持，使用默认 {default} 位</yellow>"
