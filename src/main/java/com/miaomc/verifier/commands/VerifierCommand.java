@@ -16,10 +16,12 @@ public class VerifierCommand implements CommandExecutor, TabCompleter {
 
     private final Verifier plugin;
     private final MessageUtil messageUtil;
+    private final long expiredTime;
 
     public VerifierCommand(Verifier plugin) {
         this.plugin = plugin;
         this.messageUtil = new MessageUtil(plugin);
+        this.expiredTime = plugin.getConfig().getLong("settings.expired_time", 300);
     }
 
     @Override
@@ -81,8 +83,8 @@ public class VerifierCommand implements CommandExecutor, TabCompleter {
         try {
             String authUrl = plugin.getTokenManager().generateAuthLink(player, action);
 
-            messageUtil.sendMessage(sender, "success.link_generated");
-            messageUtil.sendDirectMessage(sender, "success.click_to_open", "url", authUrl);
+            messageUtil.sendMessage(sender, "success.link_generated", "expire", expiredTime + "秒");
+            messageUtil.sendMessage(sender, "success.click_to_open", "url", authUrl);
 
             plugin.getCooldownManager().setCooldown(player.getUniqueId());
 

@@ -66,31 +66,6 @@ public class MessageUtil {
         return message;
     }
 
-    // 直接发送消息，只进行占位符替换，不添加前缀
-    public void sendDirectMessage(CommandSender sender, String messagePath) {
-        sendDirectMessage(sender, messagePath, new HashMap<>());
-    }
-
-    public void sendDirectMessage(CommandSender sender, String messagePath, String placeholder, String value) {
-        Map<String, String> placeholders = new HashMap<>();
-        placeholders.put(placeholder, value);
-        sendDirectMessage(sender, messagePath, placeholders);
-    }
-
-    public void sendDirectMessage(CommandSender sender, String messagePath, Map<String, String> placeholders) {
-        String messageString = plugin.getConfig().getString("messages." + messagePath, "消息未找到: " + messagePath);
-
-        // 只替换占位符
-        for (Map.Entry<String, String> entry : placeholders.entrySet()) {
-            messageString = messageString.replace("{" + entry.getKey() + "}", entry.getValue());
-        }
-
-        // 直接渲染并发送
-        Component messageComponent = miniMessage.deserialize(messageString);
-        Audience audience = audiences.sender(sender);
-        audience.sendMessage(messageComponent);
-    }
-
     public void close() {
         if (audiences != null) {
             audiences.close();

@@ -30,8 +30,8 @@ messages:
     keys_not_loaded: "<red>RSA密钥未加载，请生成密钥。</red>"
 
   success:
-    link_generated: "<green>鉴权链接已生成。</green>"
-    click_to_open: "<click:open_url:'{url}'><green><u>点击打开链接</u></green></click>"
+    link_generated: "<green>鉴权链接已生成，请妥善保管，该链接有效期: </green> <gold>{expire}</gold>"
+    click_to_open: "<click:open_url:{url}><green><bold><u>点击此处以在浏览器中打开</u></bold></green></click>"
     keygen_success: "<green>RSA密钥生成成功。</green>"
     keygen_failure: "<red>RSA密钥生成失败。</red>"
 
