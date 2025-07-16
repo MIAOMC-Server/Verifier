@@ -11,15 +11,16 @@ database:
 settings:
   salt: "abc123"
   token_length: 12
-  endpoint: "https://example.com/verify?data={data}&hash={hash}"
+  endpoint: "https://example.com/verify?data={data}&hash={}"
   cooldown: 120
   expired_time: 300
   # RSA 密钥位数 (支持: 1024, 2048, 3072, 4096)
   # 如果设置为不支持的值，将自动使用 2048 位
   rsa_key_size: 2048
+  debug: false
 
 messages:
-  prefix: "<gradient:#ff6b6b:#4ecdc4>[Verifier]</gradient> "
+  prefix: "<gradient:#55ffff:#44bcff><bold>MIAOMC</bold> <gold>Verifier<gold></gradient> <white><bold>>>></bold></white> "
   error:
     no_permission: "<red>你没有权限执行此命令。</red>"
     player_only: "<red>此命令只能由玩家执行。</red>"
@@ -30,8 +31,8 @@ messages:
     keys_not_loaded: "<red>RSA密钥未加载，请生成密钥。</red>"
 
   success:
-    link_generated: "<green>鉴权链接已生成，请妥善保管，该链接有效期: </green> <gold>{expire}</gold>"
-    click_to_open: "<click:open_url:{url}><green><bold><u>点击此处以在浏览器中打开</u></bold></green></click>"
+    link_generated: "<green>鉴权链接已生成，请妥善保管，该链接有效期: </green><gold>{expire}</gold>"
+    click_to_open: "<click:open_url:{url}><yellow><bold><u>鼠标单击此处即可在浏览器中打开</u></bold></yellow></click>"
     keygen_success: "<green>RSA密钥生成成功。</green>"
     keygen_failure: "<red>RSA密钥生成失败。</red>"
 

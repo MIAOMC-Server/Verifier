@@ -1,6 +1,44 @@
 # Verifier
 
-一个功能强大的 Minecraft 服务器验证插件，支持 RSA 加密和数据库管理。
+一个基于Java的验证插件项目。
+
+## 重要更新说明
+
+### RSA加密填充方式更改
+
+**注意：** 从Node.js 17.0.0开始，`RSA_PKCS1_PADDING` 已被弃用并不再支持。如果您的项目中有Node.js客户端需要与此Java服务端进行RSA加密通信，请确保：
+
+1. **Java端（本项目）**：使用 `RSA/ECB/OAEPWithSHA-256AndMGF1Padding` 进行加密
+2. **Node.js端**：使用 `RSA_PKCS1_OAEP_PADDING` 替代已弃用的 `RSA_PKCS1_PADDING`
+
+#### 示例代码对比
+
+**Node.js旧版本（已弃用）：**
+
+```javascript
+crypto.publicEncrypt({
+    key: publicKey,
+    padding: crypto.constants.RSA_PKCS1_PADDING
+}, buffer);
+```
+
+**Node.js新版本（推荐）：**
+
+```javascript
+crypto.publicEncrypt({
+    key: publicKey,
+    padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
+    oaepHash: 'sha256'
+}, buffer);
+```
+
+**Java端（本项目）：**
+
+```java
+Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA-256AndMGF1Padding");
+```
+
+这确保了Java端和Node.js端的加密兼容性。
 
 ## 📋 项目简介
 
