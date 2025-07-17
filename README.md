@@ -92,6 +92,13 @@ settings:
 | `miaomc.verifier.action.verify`   | 生成验证链接   | true |
 | `miaomc.verifier.action.reset`    | 生成重置链接   | true |
 
+> **权限说明：**
+>
+> - 权限节点支持通配符（如 `miaomc.verifier.action.*` 可授权所有验证操作）。
+> - 可通过 LuckPerms、PermissionsEx 等权限插件分配权限。
+> - 未获得相应权限的玩家将无法执行对应命令，插件会提示无权限信息。
+> - 建议仅给予管理员 `miaomc.verifier.admin` 权限，普通玩家仅需 `miaomc.verifier.action.*` 或具体操作权限。
+
 ## 🏗️ 项目结构
 
 ```

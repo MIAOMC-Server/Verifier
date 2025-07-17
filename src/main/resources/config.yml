@@ -31,8 +31,9 @@ messages:
 
   # 成功消息
   success:
-    link_generated: "<green>验证链接已生成: <click:open_url:'{url}'>{url}</click>"
-    key_generated: "<green>RSA密钥对生成成功！({keysize} 位)"
+    link_generated: "<green>验证链接已生成，请妥善保管该链接! (过期时间: {expire})"
+    click_to_open: "<green>验证链接已生成: <click:open_url:'{url}'>{url}</click>"
+    keygen_success: "<green>RSA密钥对生成成功！({keysize} 位)"
     config_reloaded: "<green>配置文件重载成功！"
 
   # 错误消息
@@ -41,21 +42,41 @@ messages:
     player_only: "<red>此命令只能由玩家执行！"
     invalid_action: "<red>无效的操作类型！支持的操作: login, register, verify, reset"
     keys_not_loaded: "<red>RSA密钥未加载，请使用 /verifier keygen 生成密钥"
-    cooldown_active: "<red>请等待 {time} 秒后再试！"
+    cooldown: "<red>请等待 {time} 秒后再试！"
     database_error: "<red>数据库操作失败，请联系管理员！"
     encryption_error: "<red>加密操作失败，请联系管理员！"
+    general_error: "<red>生成失败，请稍后再试！"
+    keygen_failure: "<red>RSA密钥对生成失败，请检查配置！"
 
   # 信息消息
   info:
-    usage: "<yellow>用法: /verifier <generate|keygen|info|reload> [action]"
+    usage: "<yellow>用法: /verifier <gen|keygen|info|reload|help> [action]"
+    gen_usage: "<yellow>用法: /verifier gen <login|register|verify|reset|...>"
+    plugin_info: "<blue>========== Verifier 插件信息 =========="
+    version: "<blue>版本: {version}"
+    database_type: "<blue>数据库类型: MySQL"
+    table_name: "<blue>数据表名: {table}"
+    keys_loaded: "<green>RSA密钥已加载"
+    keys_not_loaded: "<yellow>RSA密钥未加载"
+    rsa_key_size: "<blue>RSA密钥位数: {keysize} 位"
+    supported_key_sizes: "<blue>支持的密钥位数: 1024, 2048, 3072, 4096"
     key_info: "<blue>RSA密钥信息: {info}"
     encryption_info: "<blue>加密信息: {info}"
     no_keys: "<yellow>未加载RSA密钥"
 
-# 权限配置
-permissions:
-  generate: "verifier.generate"
-  keygen: "verifier.keygen"
-  info: "verifier.info"
-  reload: "verifier.reload"
-  admin: "verifier.admin"
+  # 帮助消息
+  help:
+    usage: "<yellow>========== Verifier 命令帮助 =========="
+    gen_usage: "<yellow>/verifier gen <action> - 生成验证链接"
+    keygen_usage: "<yellow>/verifier keygen - 生成RSA密钥对 (需要管理员权限)"
+    reload_usage: "<yellow>/verifier reload - 重载配置文件 (需要管理员权限)"
+    info_usage: "<yellow>/verifier info - 查看插件信息"
+    available_actions: "<yellow>可用操作: login, register, verify, reset"
+
+  # 重载消息
+  reload:
+    success: "<green>配置文件已成功重载！"
+    failure: "<red>配置文件重载失败，请检查配置文件格式！"
+
+# 配置版本
+config-version: ${project.version}

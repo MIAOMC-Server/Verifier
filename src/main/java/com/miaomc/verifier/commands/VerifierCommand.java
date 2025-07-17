@@ -27,7 +27,7 @@ public class VerifierCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            messageUtil.sendMessage(sender, "help.usage");
+            messageUtil.sendMessage(sender, "info.usage");
             return true;
         }
 
@@ -43,7 +43,7 @@ public class VerifierCommand implements CommandExecutor, TabCompleter {
             case "help":
                 return handleHelpCommand(sender);
             default:
-                messageUtil.sendMessage(sender, "help.usage");
+                messageUtil.sendMessage(sender, "info.usage");
                 return true;
         }
     }
@@ -55,7 +55,7 @@ public class VerifierCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args.length < 2) {
-            messageUtil.sendMessage(sender, "help.gen_usage");
+            messageUtil.sendMessage(sender, "info.gen_usage");
             return true;
         }
 
@@ -118,9 +118,9 @@ public class VerifierCommand implements CommandExecutor, TabCompleter {
         }
 
         if (plugin.getRsaManager().generateKeyPair()) {
-            messageUtil.sendMessage(sender, "success.keygen_success");
+            messageUtil.sendMessage(sender, "success.keygen_success", "keysize", String.valueOf(plugin.getRsaManager().getCurrentKeySize()));
         } else {
-            messageUtil.sendMessage(sender, "success.keygen_failure");
+            messageUtil.sendMessage(sender, "error.keygen_failure");
         }
 
         return true;
@@ -151,7 +151,7 @@ public class VerifierCommand implements CommandExecutor, TabCompleter {
         }
 
         messageUtil.sendMessage(sender, "info.plugin_info");
-        messageUtil.sendMessage(sender, "info.version");
+        messageUtil.sendMessage(sender, "info.version", "version", plugin.getDescription().getVersion());
         messageUtil.sendMessage(sender, "info.database_type");
         messageUtil.sendMessage(sender, "info.table_name", "table", plugin.getConfig().getString("database.table_name"));
 
