@@ -42,13 +42,14 @@ public class HybridCryptoManager {
         // 3. 使用RSA加密AES密钥
         String encryptedAESKey = rsaManager.encryptAESKey(aesKey);
 
-        // 4. 创建JSON包装
+        // 4. 创建JSON包装，包含分离的AuthTag
         JsonObject jsonWrapper = new JsonObject();
         jsonWrapper.addProperty("encryptedData", aesResult.getEncryptedData());
-        jsonWrapper.addProperty("iv", aesResult.getIv());
         jsonWrapper.addProperty("encryptedKey", encryptedAESKey);
-        jsonWrapper.addProperty("algorithm", "RSA-AES-GCM");
-        jsonWrapper.addProperty("version", "1.0");
+        jsonWrapper.addProperty("iv", aesResult.getIv());
+        jsonWrapper.addProperty("authTag", aesResult.getAuthTag());
+        jsonWrapper.addProperty("algorithmVersion", "1.0");
+        jsonWrapper.addProperty("pluginVersion", this.getClass().getPackage().getImplementationVersion());
 
         // 5. 返回Base64编码的JSON
         String jsonString = jsonWrapper.toString();
@@ -85,8 +86,20 @@ public class HybridCryptoManager {
         // 4. 使用RSA解密AES密钥
         SecretKey aesKey = rsaManager.decryptAESKey(encryptedAESKey);
 
-        // 5. 使用AES解密数据
-        return aesManager.decrypt(encryptedData, aesKey, iv);
+        // 5. 检查是否有分离的AuthTag
+        String authTag = null;
+        if (jsonObject.has("authTag")) {
+            authTag = jsonObject.get("authTag").getAsString();
+        }
+
+        // 6. 使用AES解密数据
+        if (authTag != null) {
+            // 新格式：使用分离的AuthTag
+            return aesManager.decrypt(encryptedData, aesKey, iv, authTag);
+        } else {
+            // 旧格式：AuthTag包含在加密数据中（向后兼容）
+            return aesManager.decrypt(encryptedData, aesKey, iv);
+        }
     }
 
     /**

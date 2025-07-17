@@ -1,6 +1,7 @@
 package com.miaomc.verifier;
 
 import com.miaomc.verifier.commands.VerifierCommand;
+import com.miaomc.verifier.controller.configVersionController;
 import com.miaomc.verifier.crypto.RSAManager;
 import com.miaomc.verifier.database.DatabaseManager;
 import com.miaomc.verifier.managers.CooldownManager;
@@ -8,6 +9,7 @@ import com.miaomc.verifier.managers.TokenManager;
 import com.miaomc.verifier.utils.MessageUtil;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.Objects;
 import java.util.logging.Logger;
 
 public final class Verifier extends JavaPlugin {
@@ -18,6 +20,7 @@ public final class Verifier extends JavaPlugin {
     private TokenManager tokenManager;
     private MessageUtil messageUtil;
     private Logger logger;
+    private configVersionController configVersionController;
 
     @Override
     public void onEnable() {
@@ -25,6 +28,8 @@ public final class Verifier extends JavaPlugin {
 
         // 保存默认配置
         saveDefaultConfig();
+
+        com.miaomc.verifier.controller.configVersionController.CheckConfigVersion();
 
         // 初始化消息工具
         messageUtil = new MessageUtil(this);
@@ -47,8 +52,8 @@ public final class Verifier extends JavaPlugin {
 
         // 注册命令
         VerifierCommand commandExecutor = new VerifierCommand(this);
-        getCommand("verifier").setExecutor(commandExecutor);
-        getCommand("verifier").setTabCompleter(commandExecutor);
+        Objects.requireNonNull(getCommand("verifier")).setExecutor(commandExecutor);
+        Objects.requireNonNull(getCommand("verifier")).setTabCompleter(commandExecutor);
 
         logger.info("Verifier 插件已启用 (Bukkit 1.16.5-1.21)");
     }

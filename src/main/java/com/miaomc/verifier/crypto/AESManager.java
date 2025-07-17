@@ -43,7 +43,7 @@ public class AESManager {
      *
      * @param plainText 要加密的明文
      * @param secretKey AES密钥
-     * @return 加密结果，包含加密数据和IV
+     * @return 加密结果，包含加密数据、IV和AuthTag
      * @throws Exception 加密失败时抛出异常
      */
     public AESEncryptionResult encrypt(String plainText, SecretKey secretKey) throws Exception {
@@ -55,11 +55,21 @@ public class AESManager {
         GCMParameterSpec parameterSpec = new GCMParameterSpec(GCM_TAG_LENGTH * 8, iv);
 
         cipher.init(Cipher.ENCRYPT_MODE, secretKey, parameterSpec);
-        byte[] encryptedBytes = cipher.doFinal(plainText.getBytes(StandardCharsets.UTF_8));
+        byte[] encryptedWithTag = cipher.doFinal(plainText.getBytes(StandardCharsets.UTF_8));
+
+        // 分离加密数据和AuthTag
+        // 在GCM模式下，AuthTag附加在加密数据的末尾
+        int encryptedDataLength = encryptedWithTag.length - GCM_TAG_LENGTH;
+        byte[] encryptedData = new byte[encryptedDataLength];
+        byte[] authTag = new byte[GCM_TAG_LENGTH];
+
+        System.arraycopy(encryptedWithTag, 0, encryptedData, 0, encryptedDataLength);
+        System.arraycopy(encryptedWithTag, encryptedDataLength, authTag, 0, GCM_TAG_LENGTH);
 
         return new AESEncryptionResult(
-                Base64.getEncoder().encodeToString(encryptedBytes),
-                Base64.getEncoder().encodeToString(iv)
+                Base64.getEncoder().encodeToString(encryptedData),
+                Base64.getEncoder().encodeToString(iv),
+                Base64.getEncoder().encodeToString(authTag)
         );
     }
 
@@ -67,6 +77,37 @@ public class AESManager {
      * 使用AES解密数据
      *
      * @param encryptedData Base64编码的加密数据
+     * @param secretKey     AES密钥
+     * @param ivBase64      Base64编码的IV
+     * @param authTagBase64 Base64编码的AuthTag
+     * @return 解密后的明文
+     * @throws Exception 解密失败时抛出异常
+     */
+    public String decrypt(String encryptedData, SecretKey secretKey, String ivBase64, String authTagBase64) throws Exception {
+        Cipher cipher = Cipher.getInstance(AES_ALGORITHM);
+
+        byte[] iv = Base64.getDecoder().decode(ivBase64);
+        GCMParameterSpec parameterSpec = new GCMParameterSpec(GCM_TAG_LENGTH * 8, iv);
+
+        cipher.init(Cipher.DECRYPT_MODE, secretKey, parameterSpec);
+
+        // 重新组合加密数据和AuthTag
+        byte[] encryptedBytes = Base64.getDecoder().decode(encryptedData);
+        byte[] authTag = Base64.getDecoder().decode(authTagBase64);
+
+        byte[] encryptedWithTag = new byte[encryptedBytes.length + authTag.length];
+        System.arraycopy(encryptedBytes, 0, encryptedWithTag, 0, encryptedBytes.length);
+        System.arraycopy(authTag, 0, encryptedWithTag, encryptedBytes.length, authTag.length);
+
+        byte[] decryptedBytes = cipher.doFinal(encryptedWithTag);
+
+        return new String(decryptedBytes, StandardCharsets.UTF_8);
+    }
+
+    /**
+     * 使用AES解密数据（兼容旧版本，不分离AuthTag）
+     *
+     * @param encryptedData Base64编码的加密数据（包含AuthTag）
      * @param secretKey     AES密钥
      * @param ivBase64      Base64编码的IV
      * @return 解密后的明文
@@ -101,10 +142,19 @@ public class AESManager {
     public static class AESEncryptionResult {
         private final String encryptedData;
         private final String iv;
+        private final String authTag;
 
+        public AESEncryptionResult(String encryptedData, String iv, String authTag) {
+            this.encryptedData = encryptedData;
+            this.iv = iv;
+            this.authTag = authTag;
+        }
+
+        // 兼容旧版本构造函数
         public AESEncryptionResult(String encryptedData, String iv) {
             this.encryptedData = encryptedData;
             this.iv = iv;
+            this.authTag = null;
         }
 
         public String getEncryptedData() {
@@ -113,6 +163,10 @@ public class AESManager {
 
         public String getIv() {
             return iv;
+        }
+
+        public String getAuthTag() {
+            return authTag;
         }
     }
 }
