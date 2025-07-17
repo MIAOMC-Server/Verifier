@@ -3,6 +3,7 @@ package com.miaomc.verifier.managers;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.miaomc.verifier.Verifier;
+import com.miaomc.verifier.crypto.HybridCryptoManager;
 import org.bukkit.entity.Player;
 
 import java.nio.charset.StandardCharsets;
@@ -18,14 +19,21 @@ public class TokenManager {
     private final Verifier plugin;
     private final Gson gson;
     private final SecureRandom random;
+    private final HybridCryptoManager hybridCryptoManager;
 
     public TokenManager(Verifier plugin) {
         this.plugin = plugin;
         this.gson = new Gson();
         this.random = new SecureRandom();
+        this.hybridCryptoManager = new HybridCryptoManager(plugin.getRsaManager());
     }
 
     public String generateAuthLink(Player player, String action) throws Exception {
+        // 检查加密组件是否准备就绪
+        if (!hybridCryptoManager.isReady()) {
+            throw new IllegalStateException("加密系统未准备就绪，请先生成RSA密钥");
+        }
+
         // 生成随机token
         String token = generateRandomToken();
         String tokenUuid = UUID.randomUUID().toString();
@@ -51,16 +59,36 @@ public class TokenManager {
         // 计算hash：base64 + token + salt
         String hash = calculateHash(base64Data, token);
 
-        // RSA加密
-        String encryptedData = plugin.getRsaManager().encryptWithPublicKey(base64Data);
+        // 使用新的RSA-AES混合加密
+        String encryptedData = hybridCryptoManager.encrypt(base64Data);
 
-        // 生成最终URL
+        // 生成最终URL - 现在{data}直接是加密后的Base64 JSON
         String endpoint = plugin.getConfig().getString("settings.endpoint", "https://localhost/verify?data={data}&hash={hash}");
         String finalUrl = endpoint
-                .replace("{data}", Base64.getEncoder().encodeToString(encryptedData.getBytes(StandardCharsets.UTF_8)))
+                .replace("{data}", encryptedData)  // 直接使用加密后的Base64 JSON
                 .replace("{hash}", hash);
 
         return finalUrl;
+    }
+
+    /**
+     * 解密验证数据（用于服务端验证）
+     *
+     * @param encryptedData 加密的数据
+     * @return 解密后的JSON字符串
+     * @throws Exception 解密失败时抛出异常
+     */
+    public String decryptVerificationData(String encryptedData) throws Exception {
+        return hybridCryptoManager.decrypt(encryptedData);
+    }
+
+    /**
+     * 获取加密信息
+     *
+     * @return 当前使用的加密配置信息
+     */
+    public String getEncryptionInfo() {
+        return hybridCryptoManager.getEncryptionInfo();
     }
 
     private String generateRandomToken() {

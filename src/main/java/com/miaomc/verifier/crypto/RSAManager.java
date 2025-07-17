@@ -3,6 +3,7 @@ package com.miaomc.verifier.crypto;
 import com.miaomc.verifier.Verifier;
 
 import javax.crypto.Cipher;
+import javax.crypto.SecretKey;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
@@ -23,6 +24,9 @@ public class RSAManager {
     // 支持的RSA密钥位数
     private static final List<Integer> SUPPORTED_KEY_SIZES = Arrays.asList(1024, 2048, 3072, 4096);
     private static final int DEFAULT_KEY_SIZE = 2048;
+
+    // RSA配置
+    private static final String RSA_ALGORITHM = "RSA/ECB/OAEPWITHSHA-256ANDMGF1PADDING";
 
     private KeyPair keyPair;
     private boolean keysLoaded = false;
@@ -146,7 +150,50 @@ public class RSAManager {
         return content.toString();
     }
 
+    /**
+     * 使用RSA加密AES密钥
+     *
+     * @param aesKey 要加密的AES密钥
+     * @return Base64编码的加密密钥
+     * @throws Exception 加密失败时抛出异常
+     */
+    public String encryptAESKey(SecretKey aesKey) throws Exception {
+        if (!keysLoaded || keyPair == null) {
+            throw new IllegalStateException("RSA密钥未加载");
+        }
+
+        Cipher cipher = Cipher.getInstance(RSA_ALGORITHM);
+        cipher.init(Cipher.ENCRYPT_MODE, keyPair.getPublic());
+        byte[] encryptedKey = cipher.doFinal(aesKey.getEncoded());
+        return Base64.getEncoder().encodeToString(encryptedKey);
+    }
+
+    /**
+     * 使用RSA解密AES密钥
+     *
+     * @param encryptedAESKey Base64编码的加密AES密钥
+     * @return 解密后的AES密钥
+     * @throws Exception 解密失败时抛出异常
+     */
+    public SecretKey decryptAESKey(String encryptedAESKey) throws Exception {
+        if (!keysLoaded || keyPair == null) {
+            throw new IllegalStateException("RSA密钥未加载");
+        }
+
+        Cipher cipher = Cipher.getInstance(RSA_ALGORITHM);
+        cipher.init(Cipher.DECRYPT_MODE, keyPair.getPrivate());
+        byte[] encryptedKeyBytes = Base64.getDecoder().decode(encryptedAESKey);
+        byte[] decryptedKeyBytes = cipher.doFinal(encryptedKeyBytes);
+
+        // 使用AESManager创建密钥
+        AESManager aesManager = new AESManager();
+        return aesManager.createKeyFromBytes(decryptedKeyBytes);
+    }
+
+    // 保留原有的不安全方法用于向后兼容（标记为已弃用）
+    @Deprecated
     public String encryptWithPublicKey(String plainText) throws Exception {
+        logger.warning("使用已弃用的不安全RSA加密方法，建议升级到混合加密");
         if (!keysLoaded || keyPair == null) {
             throw new IllegalStateException("RSA密钥未加载");
         }
@@ -157,7 +204,9 @@ public class RSAManager {
         return Base64.getEncoder().encodeToString(encryptedBytes);
     }
 
+    @Deprecated
     public String decryptWithPrivateKey(String encryptedText) throws Exception {
+        logger.warning("使用已弃用的不安全RSA解密方法，建议升级到混合加密");
         if (!keysLoaded || keyPair == null) {
             throw new IllegalStateException("RSA密钥未加载");
         }
@@ -181,12 +230,17 @@ public class RSAManager {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");
             byte[] hash = md.digest(keyPair.getPublic().getEncoded());
-            StringBuilder fingerprint = new StringBuilder();
-            for (int i = 0; i < Math.min(hash.length, 8); i++) {
-                fingerprint.append(String.format("%02x", hash[i] & 0xff));
-                if (i < 7) fingerprint.append(":");
+
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) {
+                    hexString.append('0');
+                }
+                hexString.append(hex);
             }
-            return fingerprint + " (" + currentKeySize + "位)";
+
+            return hexString.toString().substring(0, 16).toUpperCase();
         } catch (Exception e) {
             return "计算失败";
         }
@@ -196,7 +250,10 @@ public class RSAManager {
         return currentKeySize;
     }
 
-    public static List<Integer> getSupportedKeySizes() {
-        return SUPPORTED_KEY_SIZES;
+    public String getKeyInfo() {
+        if (!keysLoaded) {
+            return "密钥未加载";
+        }
+        return String.format("%d 位 RSA 密钥，指纹: %s", currentKeySize, getPublicKeyFingerprint());
     }
 }

@@ -1,3 +1,6 @@
+# Verifier 插件配置文件
+
+# 数据库配置
 database:
   host: "localhost"
   port: 3306
@@ -7,57 +10,52 @@ database:
   ssl: false
   table_name: "verifier"
 
-# 插件设置
+# 基础设置
 settings:
+  # 加密盐值
   salt: "abc123"
+  # 令牌长度
   token_length: 12
-  endpoint: "https://example.com/verify?data={data}&hash={hash}"
-  cooldown: 120
+  # 令牌过期时间（秒）
   expired_time: 300
-  # RSA 密钥位数 (支持: 1024, 2048, 3072, 4096)
-  # 如果设置为不支持的值，将自动使用 2048 位
+  # RSA密钥位数 (支持: 1024, 2048, 3072, 4096)
   rsa_key_size: 2048
+  # 验证端点URL模板
+  endpoint: "https://localhost/verify?data={data}&hash={hash}"
+  # 冷却时间（秒）
+  cooldown_time: 30
 
+# 消息配置
 messages:
-  prefix: "<gradient:#ff6b6b:#4ecdc4>[Verifier]</gradient> "
-  error:
-    no_permission: "<red>你没有权限执行此命令。</red>"
-    player_only: "<red>此命令只能由玩家执行。</red>"
-    invalid_action: "<red>无效的操作。</red>"
-    cooldown: "<yellow>请等待 {time} 秒后再试。</yellow>"
-    database_error: "<red>数据库错误，请联系管理员。</red>"
-    general_error: "<red>发生未知错误。</red>"
-    keys_not_loaded: "<red>RSA密钥未加载，请生成密钥。</red>"
+  prefix: "<gradient:#00ff87:#60efff>[Verifier]</gradient> "
 
+  # 成功消息
   success:
-    link_generated: "<green>鉴权链接已生成，请妥善保管，该链接有效期: </green> <gold>{expire}</gold>"
-    click_to_open: "<click:open_url:{url}><green><bold><u>点击此处以在浏览器中打开</u></bold></green></click>"
-    keygen_success: "<green>RSA密钥生成成功。</green>"
-    keygen_failure: "<red>RSA密钥生成失败。</red>"
+    link_generated: "<green>验证链接已生成: <click:open_url:'{url}'>{url}</click>"
+    key_generated: "<green>RSA密钥对生成成功！({keysize} 位)"
+    config_reloaded: "<green>配置文件重载成功！"
 
-  help:
-    usage: "<yellow>使用 /verifier help 查看帮助。</yellow>"
-    gen_usage: "<yellow>使用 /verifier gen <action> 生成鉴权链接。</yellow>"
-    keygen_usage: "<yellow>使用 /verifier keygen 生成RSA密钥。</yellow>"
-    reload_usage: "<yellow>使用 /verifier reload 重载插件。</yellow>"
-    info_usage: "<yellow>使用 /verifier info 查看插件信息。</yellow>"
-    available_actions: "<yellow>可用操作: login, register, verify, reset</yellow>"
+  # 错误消息
+  error:
+    no_permission: "<red>你没有权限执行此命令！"
+    player_only: "<red>此命令只能由玩家执行！"
+    invalid_action: "<red>无效的操作类型！支持的操作: login, register, verify, reset"
+    keys_not_loaded: "<red>RSA密钥未加载，请使用 /verifier keygen 生成密钥"
+    cooldown_active: "<red>请等待 {time} 秒后再试！"
+    database_error: "<red>数据库操作失败，请联系管理员！"
+    encryption_error: "<red>加密操作失败，请联系管理员！"
 
+  # 信息消息
   info:
-    plugin_info: "<gradient:#ff9a9e:#fad0c4>Verifier 插件信息</gradient>"
-    version: "<aqua>版本: </aqua><white>1.0.0</white>"
-    rsa_status: "<aqua>RSA密钥状态: </aqua><green>已加载</green>"
-    rsa_key_size: "<aqua>RSA密钥位数: </aqua><white>{keysize} 位</white>"
-    supported_key_sizes: "<aqua>支持的密钥位数: </aqua><white>1024, 2048, 3072, 4096</white>"
-    database_type: "<aqua>数据库类型: </aqua><white>MySQL</white>"
-    table_name: "<aqua>数据表: </aqua><white>{table}</white>"
-    keys_loaded: "<green>RSA密钥已加载。</green>"
-    keys_not_loaded: "<red>RSA密钥未加载。</red>"
+    usage: "<yellow>用法: /verifier <generate|keygen|info|reload> [action]"
+    key_info: "<blue>RSA密钥信息: {info}"
+    encryption_info: "<blue>加密信息: {info}"
+    no_keys: "<yellow>未加载RSA密钥"
 
-  reload:
-    success: "<green>插件重载成功。</green>"
-    failure: "<red>插件重载失败。</red>"
-
-  keygen:
-    generating: "<yellow>正在生成 {keysize} 位RSA密钥对...</yellow>"
-    invalid_keysize: "<yellow>配置的密钥位数 {configured} 不受支持，使用默认 {default} 位</yellow>"
+# 权限配置
+permissions:
+  generate: "verifier.generate"
+  keygen: "verifier.keygen"
+  info: "verifier.info"
+  reload: "verifier.reload"
+  admin: "verifier.admin"
