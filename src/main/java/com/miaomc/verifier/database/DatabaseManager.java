@@ -33,8 +33,9 @@ public class DatabaseManager {
         expectedColumns.put("token", "VARCHAR(255) NOT NULL");
         expectedColumns.put("status", "VARCHAR(20) NOT NULL DEFAULT 'pending'");
         expectedColumns.put("is_used", "BOOLEAN NOT NULL DEFAULT FALSE");
+        expectedColumns.put("create_at", "TIMESTAMP DEFAULT CURRENT_TIMESTAMP");
         expectedColumns.put("update_at", "TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP");
-        expectedColumns.put("expires_at", "TIMESTAMP NOT NULL");
+        expectedColumns.put("expire_at", "TIMESTAMP NOT NULL");
     }
 
     public boolean initialize() {
