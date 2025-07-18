@@ -4,9 +4,11 @@ import com.miaomc.verifier.Verifier;
 
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
+import javax.crypto.spec.OAEPParameterSpec;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
+import java.security.spec.MGF1ParameterSpec;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Arrays;
@@ -26,7 +28,7 @@ public class RSAManager {
     private static final int DEFAULT_KEY_SIZE = 2048;
 
     // RSA配置
-    private static final String RSA_ALGORITHM = "RSA/ECB/OAEPWITHSHA-256ANDMGF1PADDING";
+    private static final String RSA_ALGORITHM = "RSA/ECB/OAEPPadding";
 
     private KeyPair keyPair;
     private boolean keysLoaded = false;
@@ -163,7 +165,14 @@ public class RSAManager {
         }
 
         Cipher cipher = Cipher.getInstance(RSA_ALGORITHM);
-        cipher.init(Cipher.ENCRYPT_MODE, keyPair.getPublic());
+        OAEPParameterSpec oaepSpec = new OAEPParameterSpec(
+                "SHA-256",
+                "MGF1",
+                MGF1ParameterSpec.SHA256,
+                new javax.crypto.spec.PSource.PSpecified(new byte[0])   // 空 label
+        );
+        cipher.init(Cipher.ENCRYPT_MODE, keyPair.getPublic(), oaepSpec);
+
         byte[] encryptedKey = cipher.doFinal(aesKey.getEncoded());
         return Base64.getEncoder().encodeToString(encryptedKey);
     }

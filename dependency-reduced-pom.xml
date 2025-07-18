@@ -4,7 +4,7 @@
   <groupId>com.miaomc</groupId>
   <artifactId>Verifier</artifactId>
   <name>Verifier</name>
-  <version>1.0.2</version>
+  <version>1.0.3</version>
   <description>A Minecraft plugin for verification</description>
   <build>
     <defaultGoal>clean package</defaultGoal>
