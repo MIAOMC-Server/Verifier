@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.miaomc.verifier.Verifier;
 import com.miaomc.verifier.crypto.HybridCryptoManager;
+import com.miaomc.verifier.utils.DebugLogger;
 import org.bukkit.entity.Player;
 
 import java.nio.charset.StandardCharsets;
@@ -20,12 +21,14 @@ public class TokenManager {
     private final Gson gson;
     private final SecureRandom random;
     private final HybridCryptoManager hybridCryptoManager;
+    private final DebugLogger debugLogger;
 
     public TokenManager(Verifier plugin) {
         this.plugin = plugin;
         this.gson = new Gson();
         this.random = new SecureRandom();
         this.hybridCryptoManager = new HybridCryptoManager(plugin.getRsaManager());
+        this.debugLogger = new DebugLogger(plugin);
     }
 
     public String generateAuthLink(Player player, String action) throws Exception {
@@ -40,33 +43,59 @@ public class TokenManager {
 
         // 计算过期时间
         long expiredTime = plugin.getConfig().getLong("settings.expired_time", 300);
-        Timestamp expiresAt = new Timestamp(System.currentTimeMillis() + (expiredTime * 1000));
+        Timestamp expireAt = new Timestamp(System.currentTimeMillis() + (expiredTime * 1000));
+
+        // Debug: 令牌生成信息
+        debugLogger.debug(DebugLogger.DebugType.TOKEN_GENERATION,
+                new DebugLogger.TokenGenerationData(
+                        player.getUniqueId().toString(),
+                        action,
+                        tokenUuid,
+                        token,
+                        expireAt.toString()
+                ));
 
         // 插入数据库
-        insertTokenToDatabase(tokenUuid, player.getUniqueId().toString(), action, token, expiresAt);
+        insertTokenToDatabase(tokenUuid, player.getUniqueId().toString(), action, token, expireAt);
 
         // 生成JSON数据（不包含token）
         JsonObject jsonData = new JsonObject();
         jsonData.addProperty("token_uuid", tokenUuid);
         jsonData.addProperty("player_uuid", player.getUniqueId().toString());
         jsonData.addProperty("action", action);
-        jsonData.addProperty("expires_at", expiresAt.getTime());
+        jsonData.addProperty("expire_at", expireAt.getTime());
 
         // 转换为Base64
         String jsonString = gson.toJson(jsonData);
+
+        // Debug: JSON数据
+        debugLogger.debug(DebugLogger.DebugType.JSON_DATA, jsonString);
+
         String base64Data = Base64.getEncoder().encodeToString(jsonString.getBytes(StandardCharsets.UTF_8));
 
-        // 计算hash：base64 + token + salt
+        // Debug: Base64编码
+        debugLogger.debug(DebugLogger.DebugType.BASE64_ENCODING,
+                new DebugLogger.Base64Data(jsonString, base64Data));
+
+        // 计算hash
         String hash = calculateHash(base64Data, token);
 
         // 使用新的RSA-AES混合加密
         String encryptedData = hybridCryptoManager.encrypt(base64Data);
+
+        // Debug: 加密过程
+        debugLogger.debug(DebugLogger.DebugType.ENCRYPTION,
+                new DebugLogger.EncryptionData("RSA-AES混合加密", base64Data, encryptedData));
 
         // 生成最终URL - 现在{data}直接是加密后的Base64 JSON
         String endpoint = plugin.getConfig().getString("settings.endpoint", "https://localhost/verify?data={data}&hash={hash}");
         String finalUrl = endpoint
                 .replace("{data}", encryptedData)  // 直接使用加密后的Base64 JSON
                 .replace("{hash}", hash);
+
+        // Debug: URL生成
+        debugLogger.debug(DebugLogger.DebugType.URL_GENERATION,
+                new DebugLogger.UrlGenerationData(endpoint, encryptedData, hash, finalUrl));
 
         return finalUrl;
     }
@@ -79,7 +108,13 @@ public class TokenManager {
      * @throws Exception 解密失败时抛出异常
      */
     public String decryptVerificationData(String encryptedData) throws Exception {
-        return hybridCryptoManager.decrypt(encryptedData);
+        String decryptedData = hybridCryptoManager.decrypt(encryptedData);
+
+        // Debug: 解密过程
+        debugLogger.debug(DebugLogger.DebugType.ENCRYPTION,
+                new DebugLogger.EncryptionData("RSA-AES混合解密", encryptedData, decryptedData));
+
+        return decryptedData;
     }
 
     /**
@@ -119,12 +154,24 @@ public class TokenManager {
             hexString.append(hex);
         }
 
-        return hexString.toString();
+        String hashResult = hexString.toString();
+
+        // Debug: 哈希计算
+        debugLogger.debug(DebugLogger.DebugType.HASH_CALCULATION,
+                new DebugLogger.HashCalculationData(base64Data, token, salt, dataToHash, hashResult));
+
+        return hashResult;
     }
 
     private void insertTokenToDatabase(String tokenUuid, String playerUuid, String action, String token, Timestamp expiresAt) throws Exception {
         String tableName = plugin.getConfig().getString("database.table_name", "verifier");
-        String sql = "INSERT INTO " + tableName + " (token_uuid, player_uuid, action, token, status, is_used, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO " + tableName + " (token_uuid, player_uuid, action, token, status, is_used, expire_at) VALUES (?, ?, ?, ?, ?, ?, ?)";
+
+        // Debug: 数据库操作
+        debugLogger.debug(DebugLogger.DebugType.DATABASE_OPERATION,
+                new DebugLogger.DatabaseOperationData("INSERT", sql,
+                        String.format("tokenUuid=%s, playerUuid=%s, action=%s, token=%s",
+                                tokenUuid, playerUuid, action, token)));
 
         try (Connection connection = plugin.getDatabaseManager().getConnection();
              PreparedStatement stmt = connection.prepareStatement(sql)) {
@@ -138,12 +185,20 @@ public class TokenManager {
             stmt.setTimestamp(7, expiresAt);
 
             stmt.executeUpdate();
+
+            // Debug: 数据库操作结果
+            debugLogger.debug(DebugLogger.DebugType.DATABASE_OPERATION, "Token插入数据库成功: " + tokenUuid);
         }
     }
 
     public boolean validateToken(String tokenUuid, String token) throws Exception {
         String tableName = plugin.getConfig().getString("database.table_name", "verifier");
-        String sql = "SELECT * FROM " + tableName + " WHERE token_uuid = ? AND token = ? AND is_used = FALSE AND expires_at > NOW()";
+        String sql = "SELECT * FROM " + tableName + " WHERE token_uuid = ? AND token = ? AND is_used = FALSE AND expire_at > NOW()";
+
+        // Debug: 数据库验证操作
+        debugLogger.debug(DebugLogger.DebugType.DATABASE_OPERATION,
+                new DebugLogger.DatabaseOperationData("SELECT", sql,
+                        String.format("tokenUuid=%s, token=%s", tokenUuid, token)));
 
         try (Connection connection = plugin.getDatabaseManager().getConnection();
              PreparedStatement stmt = connection.prepareStatement(sql)) {
@@ -151,7 +206,14 @@ public class TokenManager {
             stmt.setString(1, tokenUuid);
             stmt.setString(2, token);
 
-            return stmt.executeQuery().next();
+            boolean isValid = stmt.executeQuery().next();
+
+            // Debug: 验证结果
+            debugLogger.debug(DebugLogger.DebugType.VALIDATION,
+                    new DebugLogger.ValidationData("Token验证", isValid,
+                            String.format("tokenUuid: %s, token: %s", tokenUuid, token)));
+
+            return isValid;
         }
     }
 

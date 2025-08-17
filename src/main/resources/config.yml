@@ -24,6 +24,8 @@ settings:
   endpoint: "https://localhost/verify?data={data}&hash={hash}"
   # 冷却时间（秒）
   cooldown_time: 30
+  # 调试模式 - 输出详细的加密和验证过程信息
+  debug_mode: false
 
 # 消息配置
 messages:

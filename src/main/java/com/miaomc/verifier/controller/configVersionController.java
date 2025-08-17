@@ -17,4 +17,5 @@ public class configVersionController {
             Verifier.getPlugin(Verifier.class).getLogger().info("配置文件版本已匹配: " + currentVersion);
         }
     }
+
 }
