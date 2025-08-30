@@ -22,13 +22,17 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-          cache: maven
 
-      - name: 🏗️ 编译项目
-        run: mvn clean compile
+      - name: 🧑‍💻 缓存Maven依赖
+        uses: actions/cache@v2
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/*.java', '**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
 
-      - name: 🧪 运行测试
-        run: mvn test
+      - name: 🏗️ 编译并测试项目
+        run: mvn clean verify
 
       - name: 📦 打包JAR
         run: mvn package -DskipTests
@@ -51,5 +55,5 @@ jobs:
             
             ### 🔧 安装方法
             1. 下载JAR文件
-            2. 将其放入服务器的plugins文件夹
+            2. 将其放入服务器的 plugins 文件夹
             3. 重启服务器或使用插件管理器加载插件
