@@ -61,6 +61,7 @@ public class TokenManager {
         // 生成JSON数据（不包含token）
         JsonObject jsonData = new JsonObject();
         jsonData.addProperty("token_uuid", tokenUuid);
+        jsonData.addProperty("player_name", player.getName());
         jsonData.addProperty("player_uuid", player.getUniqueId().toString());
         jsonData.addProperty("action", action);
         jsonData.addProperty("expire_at", expireAt.getTime());
