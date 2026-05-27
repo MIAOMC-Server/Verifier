@@ -190,7 +190,10 @@ public class VerifierCommand implements CommandExecutor, TabCompleter {
             }
         } else if (args.length == 2 && "gen".equalsIgnoreCase(args[0])) {
             Player player = (Player) sender;
-            List<String> actions = Arrays.asList("login", "register", "verify", "reset");
+            List<String> actions = plugin.getConfig().getStringList("settings.available_actions");
+            if (actions == null || actions.isEmpty()) {
+                actions = Arrays.asList("login", "register", "verify", "reset");
+            }
             for (String action : actions) {
                 if (action.toLowerCase().startsWith(args[1].toLowerCase()) && hasActionPermission(player, action)) {
                     completions.add(action);
